@@ -71,14 +71,31 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   #seg { top: calc(118px + env(safe-area-inset-top,0px)); left: max(20px, env(safe-area-inset-left,0px)); transform: none; }
   #info { width: 250px; }
 }
+body { word-break: keep-all; }
 @media (max-width: 900px) {
-  #info { top: auto; bottom: calc(96px + env(safe-area-inset-bottom,0px)); width: auto; left: max(16px, env(safe-area-inset-left,0px));
-    right: max(16px, env(safe-area-inset-right,0px)); padding: 12px 14px; }
-  #info .desc, .key, .result { display: none; }
-  #seg { top: calc(96px + env(safe-area-inset-top,0px)); max-width: calc(100% - 32px); overflow-x: auto; }
-  #seg button { padding: 8px 12px; font-size: 13.5px; }
-  #brand .word { font-size: 26px; }
+  /* 휴대폰·작은 태블릿: 위에서부터 제목 줄 → 장면 버튼 → 정보 한 줄, 아래에 조작 막대 (서로 겹치지 않게) */
+  #brand { top: calc(10px + env(safe-area-inset-top,0px)); left: max(12px, env(safe-area-inset-left,0px)); padding: 9px 14px;
+    flex-direction: row; align-items: center; gap: 12px; border-radius: 16px; }
+  #brand .tag, #brand .meta { display: none; }
+  #brand .word { font-size: 19px; }
+  #brand .back { margin: 0; }
+  #seg { top: calc(62px + env(safe-area-inset-top,0px)); left: max(12px, env(safe-area-inset-left,0px)); right: max(12px, env(safe-area-inset-right,0px));
+    transform: none; max-width: none; overflow-x: auto; justify-content: space-between; }
+  #seg button { padding: 8px 10px; font-size: 13px; }
+  #info { top: calc(118px + env(safe-area-inset-top,0px)); bottom: auto; left: max(12px, env(safe-area-inset-left,0px));
+    right: max(12px, env(safe-area-inset-right,0px)); width: auto; padding: 8px 10px 8px 14px; flex-direction: row; align-items: center; gap: 10px; border-radius: 16px; }
+  #info .lab, #info .desc, .key, .result { display: none; }
+  #info .title { font-size: 15px; flex: 1; min-width: 0; }
+  .live { flex: 2; gap: 6px; }
+  .live div { padding: 5px 9px; border-radius: 10px; }
+  .live b { font-size: 18px; } .live span { font-size: 10.5px; }
+  #bar { width: calc(100% - 24px); padding: 8px 10px; gap: 4px 6px; bottom: calc(10px + env(safe-area-inset-bottom,0px)); }
+  .ctl button { padding: 8px 10px; font-size: 13px; }
+  #play { width: 40px; height: 40px; }
+  #time span { min-width: 44px; font-size: 12px; }
+  .tag3d { font-size: 11px; padding: 3px 8px; }
 }
+@media (max-width: 600px) { #tour, #fs { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
