@@ -119,7 +119,21 @@ footer b { color: var(--on-dark); }
   .card { padding: 22px; }
   .hero .facts { gap: 22px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* 스크롤 애니메이션: JS가 켜졌을 때만 숨겨 두었다가 화면에 들어오면 떠오름 (JS가 없으면 처음부터 보임) */
+.js .rv { opacity: 0; transform: translateY(32px); transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms); will-change: opacity, transform; }
+.js .rv.in { opacity: 1; transform: none; }
+.js .grow { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+.js .in .grow { transform: scaleY(1); }
+.js .lc { opacity: 0; transition: opacity 0.35s ease; transition-delay: var(--d, 0ms); }
+.js .in .lc { opacity: 1; }
+.js .lbl { opacity: 0; transition: opacity 0.6s ease 1s; }
+.js .in .lbl { opacity: 1; }
+.hero .wrap { will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .rv, .js .grow, .js .lc, .js .lbl { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
@@ -226,7 +240,7 @@ footer b { color: var(--on-dark); }
           <line x1="44" y1="20" x2="450" y2="20" stroke="#eeeef2"/><text x="38" y="24" text-anchor="end">1,000</text>
           <text x="38" y="224" text-anchor="end">0</text>
         </g>
-        <g>
+        <g class="bars">
           <rect x="398" y="213.2" width="24" height="6.8" fill="#c7c7cc"/>
           <rect x="266" y="182.4" width="24" height="37.6" fill="#f08a24"/>
           <rect x="346" y="105.2" width="24" height="114.8" fill="#f08a24"/>
@@ -269,7 +283,7 @@ footer b { color: var(--on-dark); }
         <rect x="14" y="18" width="492" height="96" rx="6" fill="#3a3a3e"/>
         <rect x="300" y="18" width="206" height="96" fill="#2e4f7c"/>
         <g stroke="#b8b8c0" stroke-width="1.5" stroke-dasharray="10 10"><line x1="14" y1="42" x2="506" y2="42"/><line x1="14" y1="66" x2="506" y2="66"/><line x1="14" y1="90" x2="506" y2="90"/></g>
-        <g fill="#30d158"><rect x="40" y="24" width="34" height="12" rx="4"/><rect x="108" y="48" width="34" height="12" rx="4"/><rect x="176" y="72" width="34" height="12" rx="4"/><rect x="244" y="96" width="34" height="12" rx="4"/></g>
+        <g fill="#30d158"><rect class="lc" style="--d:200ms" x="40" y="24" width="34" height="12" rx="4"/><rect class="lc" style="--d:550ms" x="108" y="48" width="34" height="12" rx="4"/><rect class="lc" style="--d:900ms" x="176" y="72" width="34" height="12" rx="4"/><rect class="lc" style="--d:1250ms" x="244" y="96" width="34" height="12" rx="4"/></g>
         <text x="403" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#0066cc">엇갈림 구간</text>
         <text x="150" y="138" text-anchor="middle" font-size="13" fill="#6e6e73">600 m 전부터 한 차로씩</text>
       </svg>
@@ -399,7 +413,7 @@ footer b { color: var(--on-dark); }
       g.fillStyle = "#343438"; g.fillRect(0, top, W, lh * lanes);
       g.strokeStyle = "rgba(200,200,208,0.55)"; g.setLineDash([16, 18]); g.lineWidth = 1.5;
       for (let k = 1; k < lanes; k++) { g.beginPath(); g.moveTo(0, top + k * lh); g.lineTo(W, top + k * lh); g.stroke(); }
-      for (const a of cars) { if (!still) { a.x += a.v; if (a.x > 1.1) a.x = -0.1; }
+      for (const a of cars) { if (!still) { a.x += a.v * (1 + (window.__boost || 0)); if (a.x > 1.1) a.x = -0.1; }
         g.fillStyle = a.c; g.beginPath(); const x = a.x * W, y = top + a.l * lh + lh * 0.25;
         if (g.roundRect) g.roundRect(x, y, a.len, lh * 0.5, 3); else g.rect(x, y, a.len, lh * 0.5); g.fill(); }
       if (!still) requestAnimationFrame(draw);
@@ -407,6 +421,74 @@ footer b { color: var(--on-dark); }
     draw();
   }
   road("road1", 5, 34); road("road2", 4, 16);
+})();
+
+// ---------------- 애플식 스크롤 반응
+(function () {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("js");
+  // 1) 섹션이 화면에 들어오면 제목·글·카드가 차례로 떠오름
+  const groups = [];
+  document.querySelectorAll("main section").forEach(sec => {
+    const items = sec.querySelectorAll(".eyebrow, h2, .lead, .body, h3.mt, .card, .fig, .tablewrap, .band, details, .small");
+    let k = 0;
+    items.forEach(el => {
+      if (el.closest(".card") && el !== el.closest(".card")) return;     // 카드 안쪽 요소는 카드와 함께
+      if (el.closest(".band") && el !== el.closest(".band")) return;
+      el.classList.add("rv");
+      el.style.setProperty("--d", Math.min(k++ * 90, 540) + "ms");
+      groups.push(el);
+    });
+  });
+  // 그래프 막대·라벨
+  document.querySelectorAll("#problem .bars rect").forEach((r, i) => { r.classList.add("grow"); r.style.setProperty("--d", (200 + i * 160) + "ms"); });
+  document.querySelectorAll("#problem svg text[font-weight='700']").forEach(t => t.classList.add("lbl"));
+  // 2) 숫자는 0부터 올라감
+  function countUp(el) {
+    if (el.dataset.done) return; el.dataset.done = 1;
+    const txt = el.textContent, m = txt.match(/[\d,]+(\.\d+)?/);
+    if (!m || still) return;
+    const target = parseFloat(m[0].replace(/,/g, "")), dec = (m[1] || "").length ? m[1].length - 1 : 0, comma = m[0].includes(",");
+    const pre = txt.slice(0, m.index), post = txt.slice(m.index + m[0].length), t0 = performance.now(), dur = 1300;
+    (function tick(now) {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), v = target * e;
+      let s = v.toFixed(dec); if (comma) s = Number(s).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      el.textContent = pre + s + post;
+      if (p < 1) requestAnimationFrame(tick); else el.textContent = txt;
+    })(t0);
+  }
+  // 화면 안에 들어왔는지 직접 확인 (모든 브라우저에서 동작하도록 스크롤 때마다 위치 비교)
+  let pending = groups.slice(), ticking = false;
+  function reveal() {
+    ticking = false;
+    const lim = innerHeight * 0.92;
+    pending = pending.filter(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < lim && r.bottom > 0) { el.classList.add("in"); el.querySelectorAll(".num").forEach(countUp); return false; }
+      if (r.bottom <= 0) { el.classList.add("in"); return false; }      // 이미 지나간 것(앵커 이동 등)은 그대로 보이게
+      return true;
+    });
+  }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(reveal); } }, { passive: true });
+  addEventListener("resize", reveal);
+  reveal(); setTimeout(reveal, 300);
+  document.querySelectorAll(".hero .facts b").forEach(countUp);
+  // 3) 첫 화면: 스크롤하면 제목이 살짝 작아지며 사라지고, 스크롤 속도만큼 자동차가 빨라짐
+  const hero = document.querySelector(".hero .wrap"), heroEl = document.querySelector(".hero");
+  let lastY = scrollY, lastT = performance.now();
+  function onScroll() {
+    const y = scrollY, h = heroEl.offsetHeight;
+    if (!still && y < h) {
+      const p = Math.min(1, y / (h * 0.8));
+      hero.style.transform = "translateY(" + (y * 0.35) + "px) scale(" + (1 - p * 0.08) + ")";
+      hero.style.opacity = String(1 - p * 0.9);
+    }
+    const now = performance.now(), v = Math.abs(y - lastY) / Math.max(16, now - lastT);
+    window.__boost = Math.min(14, (window.__boost || 0) + v * 6);
+    lastY = y; lastT = now;
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  (function decay() { window.__boost = (window.__boost || 0) * 0.93; requestAnimationFrame(decay); })();
 })();
 </script>
 </body>
