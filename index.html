@@ -135,10 +135,15 @@ footer b { color: var(--on-dark); }
 .js .in .draw { stroke-dashoffset: 0; }
 .js .fadein { opacity: 0; transition: opacity 0.4s ease; transition-delay: var(--d, 0ms); }
 .js .in .fadein { opacity: 1; }
+.js .growx { transform: scaleX(0); transform-box: fill-box; transform-origin: 0% 50%; transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+.js .in .growx { transform: scaleX(1); }
+.los { display: flex; align-items: center; gap: 22px; font-size: clamp(64px, 11vw, 112px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+.los .f { color: var(--orange); } .los .d { color: var(--green); }
+.los svg { width: clamp(60px, 10vw, 110px); height: auto; }
 .hero .wrap { will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .rv, .js .grow, .js .lc, .js .lbl, .js .drawx, .js .fadein { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .js .rv, .js .grow, .js .growx, .js .lc, .js .lbl, .js .drawx, .js .fadein { opacity: 1 !important; transform: none !important; transition: none !important; }
   .js .draw { stroke-dashoffset: 0 !important; transition: none !important; }
 }
 </style>
@@ -147,7 +152,7 @@ footer b { color: var(--on-dark); }
 
 <nav aria-label="메뉴"><div class="wrap">
   <a class="logo" href="#top">WEAVE</a>
-  <div class="links"><a href="#overview">한눈에</a><a href="#background">배경</a><a href="#method">분석 방법</a><a href="#problem">문제</a><a href="#how">작동 원리</a><a href="#results">결과</a><a href="#review">현업 검증</a><a href="#terms">용어</a></div>
+  <div class="links"><a href="#overview">한눈에</a><a href="#background">배경</a><a href="#method">분석 방법</a><a href="#problem">문제</a><a href="#how">작동 원리</a><a href="#results">결과</a><a href="#los">서비스 수준</a><a href="#review">현업 검증</a><a href="#terms">용어</a></div>
   <a class="go" href="demo.html">3D 체험</a>
 </div></nav>
 
@@ -345,6 +350,71 @@ footer b { color: var(--on-dark); }
   </div>
 </div></section>
 
+<section id="los"><div class="wrap">
+  <p class="eyebrow">서비스 수준 (KHCS)</p>
+  <h2>우리 해법을 적용하면 서비스 수준이 F에서 D로 좋아집니다</h2>
+  <p class="lead">국내 도로 설계 기준인 2013 도로용량편람(KHCS)으로 엇갈림 구간의 서비스 수준을 계산했습니다. 기존 혼합형 자율주행차 70%에서는 진입 대기 차량이 쌓이며 가장 나쁜 F였지만, WEAVE나 차로 운영을 적용하면 두 단계 좋아진 D가 됩니다.</p>
+  <div class="grid g2 mt" style="align-items:stretch">
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+      <p class="small" style="margin:0 0 6px">엇갈림 구간 서비스 수준 · 자율주행차 70% · v/c 0.80</p>
+      <div class="los" aria-label="서비스 수준 F에서 D로">
+        <span class="f fadein" style="--d:200ms">F</span>
+        <svg viewBox="0 0 110 40" aria-hidden="true"><path class="draw" style="--d:700ms" pathLength="1" d="M4 20 H 92" stroke="#86868b" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <polygon class="fadein" style="--d:1500ms" points="88,8 106,20 88,32" fill="#86868b"/></svg>
+        <span class="d fadein" style="--d:1700ms">D</span>
+      </div>
+      <p style="margin-top:14px;font-size:16px;color:var(--ink);font-weight:700">WEAVE · 차로 운영 모두 두 단계 개선</p>
+      <p>서비스 수준은 도로 소통 상태를 A(가장 원활)부터 F(정체)까지 6단계로 나눈 등급이며, 차로 1 km에 차가 얼마나 빽빽한지(밀도)로 판정합니다.</p>
+    </div>
+    <figure class="fig">
+      <h4>엇갈림 구간 밀도 (pcpkmpl, 낮을수록 원활)</h4>
+      <svg viewBox="0 0 640 270" role="img" aria-label="엇갈림 구간 밀도: 기존 혼합형 70% 59.97 F, 자율주행차 0% 21.17 D, WEAVE 20.55 D, 개선안1 18.65 D, 개선안2 19.91 D" style="margin-top:14px">
+        <g font-size="14" fill="#1d1d1f">
+          <text x="0" y="38">기존 혼합형 70%</text><text x="0" y="90">자율주행차 0%</text><text x="0" y="142" font-weight="700" fill="#0066cc">WEAVE</text>
+          <text x="0" y="194">개선안 1 차로 분리</text><text x="0" y="246">개선안 2 중차량 분리</text>
+        </g>
+        <!-- 스케일: 밀도 1 = 6.67 px (60 = 400 px) -->
+        <rect class="growx" style="--d:150ms" x="160" y="18" width="400" height="28" rx="6" fill="#f08a24"/>
+        <rect class="growx" style="--d:350ms" x="160" y="70" width="141.2" height="28" rx="6" fill="#c7c7cc"/>
+        <rect class="growx" style="--d:550ms" x="160" y="122" width="137.1" height="28" rx="6" fill="#0071e3"/>
+        <rect class="growx" style="--d:750ms" x="160" y="174" width="124.4" height="28" rx="6" fill="#34a853"/>
+        <rect class="growx" style="--d:950ms" x="160" y="226" width="132.8" height="28" rx="6" fill="#34a853"/>
+        <g font-size="14" font-weight="700" fill="#1d1d1f">
+          <text class="fadein" style="--d:1250ms" x="570" y="38">59.97 · F</text>
+          <text class="fadein" style="--d:1350ms" x="311" y="90">21.17 · D</text>
+          <text class="fadein" style="--d:1450ms" x="307" y="142" fill="#0066cc">20.55 · D</text>
+          <text class="fadein" style="--d:1550ms" x="294" y="194">18.65 · D</text>
+          <text class="fadein" style="--d:1650ms" x="303" y="246">19.91 · D</text>
+        </g>
+      </svg>
+      <figcaption>교통량과 보정계수는 KHCS와 같게 고정하고, SUMO 평균속도를 교통류 기본 관계식(밀도 = 차로당 승용차 환산 교통량 ÷ 속도)에 넣어 계산했습니다. WEAVE는 7차 같은 조건(시드 3회) 결과입니다.</figcaption>
+    </figure>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>엇갈림 구간</th><th>자율주행차 0%</th><th>기존 혼합형 70%</th><th>WEAVE</th><th>개선안 1 차로 분리</th><th>개선안 2 중차량 분리</th></tr></thead>
+      <tbody>
+        <tr><td>평균속도 (km/h)</td><td>78.77</td><td>27.8</td><td class="w">69.8</td><td>77.3</td><td>72.3</td></tr>
+        <tr><td>차로당 교통량 (pcphpl)</td><td>1,667</td><td>1,667</td><td class="w">1,433</td><td>1,442</td><td>1,439</td></tr>
+        <tr><td>밀도 (pcpkmpl)</td><td>21.17</td><td>59.97</td><td class="w">20.55</td><td>18.65</td><td>19.91</td></tr>
+        <tr><td>서비스 수준</td><td>D</td><td style="color:var(--orange);font-weight:900">F</td><td class="w">D</td><td style="color:var(--green);font-weight:900">D</td><td style="color:var(--green);font-weight:900">D</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid g3 mt">
+    <div class="card"><span class="pill">직선 구간</span><h3 style="margin-top:14px">밀도 17% 감소</h3><p>혼입률 30%에서 평균속도가 71.2 → 85.8 km/h로 오르며 밀도가 25.45 → 21.12 pcpkmpl로 줄었습니다. 서비스 수준은 E로 같지만 소통이 크게 좋아졌습니다.</p></div>
+    <div class="card"><span class="pill">안전 · 본선 소통 우선</span><h3 style="margin-top:14px">개선안 1 차로 분리</h3><p>고위험 상충 감소폭이 가장 크고(−93%), 엇갈림 속도 77.3 km/h·밀도 18.65로 가장 우수합니다.</p></div>
+    <div class="card"><span class="pill gr">전체 지체 최소화 우선</span><h3 style="margin-top:14px">개선안 2 중차량 분리</h3><p>중차량을 4차로로 분리해 승용차 지체를 가장 낮은 24.3초/대까지 줄입니다.</p></div>
+  </div>
+  <details style="margin-top:18px"><summary>계산 방법 자세히 보기</summary>
+    <p>① 중차량 보정계수 fHV = 1 / (1 + 0.15 × (1.5 − 1)) = 0.93 (중차량 15%, 평지 승용차 환산계수 1.5)</p>
+    <p>② 승용차 환산 교통량 = 통과 교통량 ÷ 0.93 (예: 개선안 1은 6,704 ÷ 0.93 = 7,208.6 pcph)</p>
+    <p>③ 차로당 교통량 = 승용차 환산 교통량 ÷ 5차로 (본선 4 + 보조차로 1) = 1,441.72 pcphpl</p>
+    <p>④ 밀도 = 차로당 교통량 ÷ 평균속도 = 1,441.72 ÷ 77.3 = 18.65 pcpkmpl → 서비스 수준 D</p>
+    <p>KHCS 프로그램의 보간법은 자율주행차 혼입에 따른 속도 변화를 반영하지 못해, 교통량과 보정계수는 KHCS와 같게 두고 SUMO 평균속도를 넣어 직접 계산했습니다.</p>
+  </details>
+</div></section>
+
 <section><div class="wrap">
   <div class="band">
     <div>
@@ -393,6 +463,7 @@ footer b { color: var(--on-dark); }
     <details><summary>상충 · 고위험 상충</summary><p>두 차가 지금 속도로 계속 가면 3초 안에 부딪히는 상황을 상충, 그중 0.9초 이하인 경우를 고위험 상충이라고 합니다.</p></details>
     <details><summary>일반형 · 혼합형 자율주행차</summary><p>일반형은 앞차와 0.9초 간격을 두고 협력적으로 차로를 바꾸는 자율주행차입니다. 혼합형은 보수형·일반형·공격형이 1/3씩 섞인 경우입니다.</p></details>
     <details><summary>SUMO</summary><p>독일 항공우주센터(DLR)가 개발한 오픈소스 미시 교통 시뮬레이터입니다. 차량 한 대 한 대의 움직임을 0.1초 단위로 계산합니다.</p></details>
+    <details><summary>서비스 수준 (LOS) · KHCS</summary><p>서비스 수준은 도로 소통 상태를 A(가장 원활)부터 F(정체)까지 6단계로 나눈 등급으로, 차로 1 km 안의 승용차 환산 대수(밀도, pcpkmpl)로 판정합니다. KHCS는 이를 계산하는 2013 도로용량편람 기준과 분석 프로그램입니다.</p></details>
     <details><summary>UN R157</summary><p>자율주행 차로유지 시스템에 대한 국제기준입니다. 차로를 바꿀 때 확보해야 할 안전 간격을 정하고 있습니다.</p></details>
   </div>
 </div></section>
