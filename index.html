@@ -129,10 +129,17 @@ footer b { color: var(--on-dark); }
 .js .in .lc { opacity: 1; }
 .js .lbl { opacity: 0; transition: opacity 0.6s ease 1s; }
 .js .in .lbl { opacity: 1; }
+.js .drawx { transform: scaleX(0); transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+.js .in .drawx { transform: scaleX(1); }
+.js .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s cubic-bezier(0.45, 0, 0.25, 1); transition-delay: var(--d, 0ms); }
+.js .in .draw { stroke-dashoffset: 0; }
+.js .fadein { opacity: 0; transition: opacity 0.4s ease; transition-delay: var(--d, 0ms); }
+.js .in .fadein { opacity: 1; }
 .hero .wrap { will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .rv, .js .grow, .js .lc, .js .lbl { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .js .rv, .js .grow, .js .lc, .js .lbl, .js .drawx, .js .fadein { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .js .draw { stroke-dashoffset: 0 !important; transition: none !important; }
 }
 </style>
 </head>
@@ -185,10 +192,12 @@ footer b { color: var(--on-dark); }
       <polygon points="120,230 165,230 310,190 300,160" fill="#3a3a3e"/>
       <polygon points="690,160 700,190 845,230 890,230" fill="#3a3a3e"/>
       <g stroke="#b8b8c0" stroke-width="2" stroke-dasharray="14 14"><line x1="0" y1="70" x2="1000" y2="70"/><line x1="0" y1="100" x2="1000" y2="100"/><line x1="0" y1="130" x2="1000" y2="130"/><line x1="300" y1="160" x2="700" y2="160"/></g>
-      <rect x="300" y="28" width="400" height="6" rx="3" fill="#0066cc"/>
-      <text x="500" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="#0066cc">엇갈림 구간 600 m</text>
-      <path d="M330 176 C 420 176, 450 145, 540 145" stroke="#ffffff" stroke-width="3" fill="none" marker-end="url(#ar)"/>
-      <path d="M380 115 C 470 115, 520 176, 640 176" stroke="#30d158" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <rect class="drawx" style="--d:150ms" x="300" y="28" width="400" height="6" rx="3" fill="#0066cc"/>
+      <text class="fadein" style="--d:900ms" x="500" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="#0066cc">엇갈림 구간 600 m</text>
+      <path class="draw" style="--d:1100ms" pathLength="1" d="M330 176 C 420 176, 450 145, 538 145" stroke="#ffffff" stroke-width="3" fill="none"/>
+      <polygon class="fadein" style="--d:2300ms" points="536,138 551,145 536,152" fill="#ffffff"/>
+      <path class="draw" style="--d:1700ms" pathLength="1" d="M380 115 C 470 115, 520 176, 638 176" stroke="#30d158" stroke-width="3" fill="none"/>
+      <polygon class="fadein" style="--d:2900ms" points="636,169 651,176 636,183" fill="#30d158"/>
       <text x="40" y="222" font-size="14" fill="#6e6e73">진입램프</text>
       <text x="900" y="222" font-size="14" fill="#6e6e73">진출램프</text>
     </svg>
