@@ -368,50 +368,51 @@ footer b { color: var(--on-dark); }
     </div>
     <figure class="fig">
       <h4>엇갈림 구간 밀도 (pcpkmpl, 낮을수록 원활)</h4>
-      <svg viewBox="0 0 640 270" role="img" aria-label="엇갈림 구간 밀도: 기존 혼합형 70% 59.97 F, 자율주행차 0% 21.17 D, WEAVE 20.55 D, 개선안1 18.65 D, 개선안2 19.91 D" style="margin-top:14px">
+      <svg viewBox="0 0 640 270" role="img" aria-label="엇갈림 구간 밀도: 기존 혼합형 70% 44.84 F, 자율주행차 0% 20.94 D, WEAVE 20.54 D, 개선안1 18.65 D, 개선안2 19.90 D" style="margin-top:14px">
         <g font-size="14" fill="#1d1d1f">
           <text x="0" y="38">기존 혼합형 70%</text><text x="0" y="90">자율주행차 0%</text><text x="0" y="142" font-weight="700" fill="#0066cc">WEAVE</text>
           <text x="0" y="194">개선안 1 차로 분리</text><text x="0" y="246">개선안 2 중차량 분리</text>
         </g>
-        <!-- 스케일: 밀도 1 = 6.67 px (60 = 400 px) -->
-        <rect class="growx" style="--d:150ms" x="160" y="18" width="400" height="28" rx="6" fill="#f08a24"/>
-        <rect class="growx" style="--d:350ms" x="160" y="70" width="141.2" height="28" rx="6" fill="#c7c7cc"/>
-        <rect class="growx" style="--d:550ms" x="160" y="122" width="137.1" height="28" rx="6" fill="#0071e3"/>
+        <!-- 스케일: 밀도 1 = 6.67 px (60 = 400 px) · D 상한 21.8 = 145 px, E 상한 26.7 = 178 px -->
+        <rect class="growx" style="--d:150ms" x="160" y="18" width="299.1" height="28" rx="6" fill="#f08a24"/>
+        <rect class="growx" style="--d:350ms" x="160" y="70" width="139.7" height="28" rx="6" fill="#c7c7cc"/>
+        <rect class="growx" style="--d:550ms" x="160" y="122" width="137.0" height="28" rx="6" fill="#0071e3"/>
         <rect class="growx" style="--d:750ms" x="160" y="174" width="124.4" height="28" rx="6" fill="#34a853"/>
-        <rect class="growx" style="--d:950ms" x="160" y="226" width="132.8" height="28" rx="6" fill="#34a853"/>
+        <rect class="growx" style="--d:950ms" x="160" y="226" width="132.7" height="28" rx="6" fill="#34a853"/>
         <g font-size="14" font-weight="700" fill="#1d1d1f">
-          <text class="fadein" style="--d:1250ms" x="570" y="38">59.97 · F</text>
-          <text class="fadein" style="--d:1350ms" x="311" y="90">21.17 · D</text>
-          <text class="fadein" style="--d:1450ms" x="307" y="142" fill="#0066cc">20.55 · D</text>
+          <text class="fadein" style="--d:1250ms" x="469" y="38">44.84 · F</text>
+          <text class="fadein" style="--d:1350ms" x="310" y="90">20.94 · D</text>
+          <text class="fadein" style="--d:1450ms" x="307" y="142" fill="#0066cc">20.54 · D</text>
           <text class="fadein" style="--d:1550ms" x="294" y="194">18.65 · D</text>
-          <text class="fadein" style="--d:1650ms" x="303" y="246">19.91 · D</text>
+          <text class="fadein" style="--d:1650ms" x="303" y="246">19.90 · D</text>
         </g>
       </svg>
-      <figcaption>교통량과 보정계수는 KHCS와 같게 고정하고, SUMO 평균속도를 교통류 기본 관계식(밀도 = 차로당 승용차 환산 교통량 ÷ 속도)에 넣어 계산했습니다. WEAVE는 7차 같은 조건(시드 3회) 결과입니다.</figcaption>
+      <figcaption>모두 같은 식(밀도 = 실제 통과 교통량 ÷ 0.93 ÷ 5차로 ÷ 평균속도)으로 계산했습니다. 서비스 수준 D는 21.8 이하, F는 26.7 초과 또는 수요가 용량을 넘을 때입니다. WEAVE는 7차 같은 조건(시드 3회) 결과입니다.</figcaption>
     </figure>
   </div>
   <div class="tablewrap">
     <table>
       <thead><tr><th>엇갈림 구간</th><th>자율주행차 0%</th><th>기존 혼합형 70%</th><th>WEAVE</th><th>개선안 1 차로 분리</th><th>개선안 2 중차량 분리</th></tr></thead>
       <tbody>
-        <tr><td>평균속도 (km/h)</td><td>78.77</td><td>27.8</td><td class="w">69.8</td><td>77.3</td><td>72.3</td></tr>
-        <tr><td>차로당 교통량 (pcphpl)</td><td>1,667</td><td>1,667</td><td class="w">1,433</td><td>1,442</td><td>1,439</td></tr>
-        <tr><td>밀도 (pcpkmpl)</td><td>21.17</td><td>59.97</td><td class="w">20.55</td><td>18.65</td><td>19.91</td></tr>
+        <tr><td>통과 교통량 (대/h)</td><td>6,709</td><td>5,798</td><td class="w">6,665</td><td>6,704</td><td>6,692</td></tr>
+        <tr><td>평균속도 (km/h)</td><td>68.9</td><td>27.8</td><td class="w">69.8</td><td>77.3</td><td>72.3</td></tr>
+        <tr><td>차로당 교통량 (pcphpl)</td><td>1,442</td><td>1,247</td><td class="w">1,433</td><td>1,441</td><td>1,439</td></tr>
+        <tr><td>밀도 (pcpkmpl)</td><td>20.94</td><td>44.84</td><td class="w">20.54</td><td>18.65</td><td>19.90</td></tr>
         <tr><td>서비스 수준</td><td>D</td><td style="color:var(--orange);font-weight:900">F</td><td class="w">D</td><td style="color:var(--green);font-weight:900">D</td><td style="color:var(--green);font-weight:900">D</td></tr>
       </tbody>
     </table>
   </div>
   <div class="grid g3 mt">
-    <div class="card"><span class="pill">직선 구간</span><h3 style="margin-top:14px">밀도 17% 감소</h3><p>혼입률 30%에서 평균속도가 71.2 → 85.8 km/h로 오르며 밀도가 25.45 → 21.12 pcpkmpl로 줄었습니다. 서비스 수준은 E로 같지만 소통이 크게 좋아졌습니다.</p></div>
+    <div class="card"><span class="pill">직선 구간</span><h3 style="margin-top:14px">밀도 17% 감소</h3><p>혼입률 30%에서 평균속도가 71.2 → 85.8 km/h로 오르며 밀도가 25.34 → 21.16 pcpkmpl로 약 17% 줄었습니다. 서비스 수준은 E로 같지만 소통이 크게 좋아졌습니다.</p></div>
     <div class="card"><span class="pill">안전 · 본선 소통 우선</span><h3 style="margin-top:14px">개선안 1 차로 분리</h3><p>고위험 상충 감소폭이 가장 크고(−93%), 엇갈림 속도 77.3 km/h·밀도 18.65로 가장 우수합니다.</p></div>
     <div class="card"><span class="pill gr">전체 지체 최소화 우선</span><h3 style="margin-top:14px">개선안 2 중차량 분리</h3><p>중차량을 4차로로 분리해 승용차 지체를 가장 낮은 24.3초/대까지 줄입니다.</p></div>
   </div>
-  <details style="margin-top:18px"><summary>계산 방법 자세히 보기</summary>
-    <p>① 중차량 보정계수 fHV = 1 / (1 + 0.15 × (1.5 − 1)) = 0.93 (중차량 15%, 평지 승용차 환산계수 1.5)</p>
-    <p>② 승용차 환산 교통량 = 통과 교통량 ÷ 0.93 (예: 개선안 1은 6,704 ÷ 0.93 = 7,208.6 pcph)</p>
-    <p>③ 차로당 교통량 = 승용차 환산 교통량 ÷ 5차로 (본선 4 + 보조차로 1) = 1,441.72 pcphpl</p>
-    <p>④ 밀도 = 차로당 교통량 ÷ 평균속도 = 1,441.72 ÷ 77.3 = 18.65 pcpkmpl → 서비스 수준 D</p>
-    <p>KHCS 프로그램의 보간법은 자율주행차 혼입에 따른 속도 변화를 반영하지 못해, 교통량과 보정계수는 KHCS와 같게 두고 SUMO 평균속도를 넣어 직접 계산했습니다.</p>
+  <details style="margin-top:18px"><summary>계산 방법과 근거 자세히 보기</summary>
+    <p><b>① 밀도 = 교통량 ÷ 속도.</b> 교통류 기본 관계식(q = k × u)은 그 속도로 실제로 흐른 교통량에만 성립하므로, 모든 경우에 <b>실제 통과 교통량</b>을 썼습니다. 수요 교통량에는 구간 밖에서 대기한 차량(혼합형 70%에서 932대)이 섞여 밀도가 부풀려집니다.</p>
+    <p><b>② 보정은 KHCS와 동일.</b> 중차량 보정계수 fHV = 1 / (1 + 0.15 × (1.5 − 1)) = 0.93, 엇갈림 구간 5차로(본선 4 + 보조차로 1), PHF 1.0. 예: WEAVE는 6,665 ÷ 0.93 ÷ 5 = 1,433 pcphpl, 1,433 ÷ 69.8 = 20.54 pcpkmpl.</p>
+    <p><b>③ 판정은 엇갈림 구간 밀도 기준.</b> A ≤ 6.2 · B ≤ 12.4 · C ≤ 17.4 · D ≤ 21.8 · E ≤ 26.7 pcpkmpl (HCM 제7판 고속도로 엇갈림 구간 기준 10·20·28·35·43 pc/mi/ln을 km로 환산). 이 기준으로 자율주행차 0%를 계산하면 20.94 → D로, KHCS 프로그램 결과(21.17 → D)와 일치합니다.</p>
+    <p><b>④ F는 수요가 용량을 넘을 때.</b> 진입하지 못한 차량이 생기면 밀도와 관계없이 F입니다. 기존 혼합형 70%는 932대가 진입하지 못했고 밀도도 44.84로 F입니다.</p>
+    <p>KHCS 프로그램의 보간법은 자율주행차 혼입에 따른 속도 변화를 반영하지 못해, 보정계수는 KHCS와 같게 두고 SUMO 평균속도를 넣어 직접 계산했습니다.</p>
   </details>
 </div></section>
 
