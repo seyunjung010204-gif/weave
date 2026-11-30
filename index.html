@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WEAVE · 엇갈림 구간 협력형 자율주행 알고리즘</title>
+<meta name="description" content="자율주행차가 늘어날 때 고속도로 엇갈림 구간에서 생기는 병목을 분석하고, 이를 줄이는 자율주행 판단 알고리즘 WEAVE를 소개합니다.">
+<meta property="og:title" content="WEAVE · 엇갈림 구간 협력형 자율주행 알고리즘">
+<meta property="og:description" content="SUMO 시뮬레이션 3,172회로 검증한 자율주행 판단 알고리즘. 3D로 직접 확인해 보세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 레이아웃: 한 장으로 읽는 소개 페이지. 히어로 → 한눈에 → 배경 → 방법 → 문제 → 원리 → 결과 → 3D 안내 → 검증 → 다음 단계 → 용어.
+   3D 체험은 demo.html로 분리. 발표 자료와 같은 차분한 밝은 회색 단일 테마 */
+:root {
+  --bg: #f5f5f7; --tile: #ffffff; --ink: #1d1d1f; --sub: #6e6e73; --ter: #86868b; --line: #e3e3e8;
+  --blue: #0066cc; --blue-soft: #e8f1fb; --orange: #c25b00; --orange-soft: #fcefe3; --green: #1b7f3b; --green-soft: #e3f3e8;
+  --dark: #1d1d1f; --on-dark: #f5f5f7; --dim: #a1a1a6;
+  --font: "SF Pro Display", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --r: 20px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; line-height: 1.65; }
+a { color: var(--blue); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: 0; z-index: 20; background: rgba(245,245,247,0.82); backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid rgba(0,0,0,0.06); }
+nav .wrap { display: flex; align-items: center; gap: 24px; height: 52px; }
+nav .logo { font-weight: 900; letter-spacing: -0.02em; font-size: 18px; color: var(--ink); text-decoration: none; }
+nav .links { display: flex; gap: 20px; font-size: 13.5px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+nav .links a { color: var(--sub); text-decoration: none; white-space: nowrap; }
+nav .links a:hover { color: var(--ink); }
+nav .go { font-size: 13px; font-weight: 700; color: #fff; background: var(--blue); padding: 6px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+section { padding-block: 88px; }
+section.alt { background: var(--tile); }
+.eyebrow { font-size: 15px; font-weight: 700; color: var(--blue); margin: 0 0 10px; }
+h1, h2, h3, h4 { margin: 0; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.15; font-weight: 900; }
+h3 { font-size: 20px; line-height: 1.35; font-weight: 700; }
+h4 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+.lead { font-size: clamp(17px, 2vw, 20px); color: var(--sub); max-width: 64ch; margin-top: 16px; line-height: 1.6; }
+.body { font-size: 16px; color: var(--sub); max-width: 68ch; }
+.small { font-size: 13px; color: var(--ter); }
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mt { margin-top: 40px; }
+.card { background: var(--tile); border-radius: var(--r); padding: 28px; min-width: 0; }
+section.alt .card { background: var(--bg); }
+.card p { font-size: 15.5px; color: var(--sub); margin-top: 8px; }
+.num { font-size: clamp(32px, 4.6vw, 50px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.num.or { color: var(--orange); } .num.gr { color: var(--green); } .num.bl { color: var(--blue); }
+.lab { font-size: 16px; font-weight: 700; margin-top: 8px; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+.pill.or { background: var(--orange-soft); color: var(--orange); } .pill.gr { background: var(--green-soft); color: var(--green); }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 700;
+  text-decoration: none; border: 0; cursor: pointer; }
+.btn.pri { background: var(--blue); color: #fff; }
+.btn.ghost { background: rgba(255,255,255,0.12); color: var(--on-dark); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #64a8ff; outline-offset: 2px; border-radius: 8px; }
+.hero { background: var(--dark); color: var(--on-dark); overflow: hidden; }
+.hero .wrap { padding-block: 96px 0; }
+.hero .eyebrow { color: #64a8ff; }
+.hero h1 { font-size: clamp(64px, 12vw, 128px); font-weight: 900; letter-spacing: -0.05em; line-height: 0.95; }
+.hero .t2 { font-size: clamp(22px, 3.2vw, 34px); font-weight: 700; margin-top: 18px; letter-spacing: -0.02em; }
+.hero .t3 { font-size: clamp(16px, 1.8vw, 19px); color: var(--dim); margin-top: 14px; max-width: 58ch; }
+.hero .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+.hero .facts { display: flex; gap: 36px; flex-wrap: wrap; margin-top: 48px; font-size: 14px; color: var(--dim); }
+.hero .facts b { display: block; font-size: 26px; color: var(--on-dark); font-weight: 900; letter-spacing: -0.02em; }
+.hero canvas { display: block; width: 100%; height: 160px; margin-top: 56px; }
+figure { margin: 0; }
+.fig { background: var(--tile); border-radius: var(--r); padding: 24px; }
+section.alt .fig { background: var(--bg); }
+.fig svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 13px; color: var(--ter); margin-top: 12px; }
+.step { display: flex; gap: 14px; align-items: center; }
+.step .n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+.step p { margin: 0 !important; }
+.cond { display: grid; grid-template-columns: 28px 1fr; gap: 8px; margin-top: 12px; font-size: 15px; color: var(--sub); }
+.cond b { color: var(--blue); }
+.formula { margin-top: 16px; padding: 16px 18px; border-radius: 14px; background: var(--bg); font-size: 14.5px; line-height: 1.9; overflow-x: auto; white-space: nowrap; }
+.tablewrap { overflow-x: auto; margin-top: 28px; background: var(--tile); border-radius: var(--r); padding: 8px; }
+section.alt .tablewrap { background: var(--bg); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 13px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--sub); font-weight: 700; font-size: 13px; }
+th:first-child, td:first-child { text-align: left; }
+td.w { color: var(--blue); font-weight: 900; }
+blockquote { margin: 14px 0 0; font-size: 19px; font-weight: 700; line-height: 1.5; letter-spacing: -0.01em; }
+.band { background: var(--dark); color: var(--on-dark); border-radius: 28px; padding: clamp(32px, 6vw, 64px); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.band p { color: var(--dim); margin-top: 12px; font-size: 16.5px; }
+.band canvas { width: 100%; height: 190px; border-radius: 16px; display: block; }
+details { background: var(--tile); border-radius: 16px; padding: 18px 22px; }
+section.alt details { background: var(--bg); }
+details + details { margin-top: 10px; }
+summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--ter); font-weight: 400; font-size: 20px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details p { margin-top: 10px; font-size: 15px; color: var(--sub); }
+footer { background: var(--dark); color: var(--dim); padding-block: 48px 56px; font-size: 13.5px; }
+footer b { color: var(--on-dark); }
+@media (max-width: 880px) {
+  .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .band { grid-template-columns: minmax(0, 1fr); }
+  section { padding-block: 64px; }
+  nav .links { display: none; }
+  nav .wrap { justify-content: space-between; }
+}
+@media (max-width: 560px) {
+  .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 22px; }
+  .hero .facts { gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<nav aria-label="메뉴"><div class="wrap">
+  <a class="logo" href="#top">WEAVE</a>
+  <div class="links"><a href="#overview">한눈에</a><a href="#background">배경</a><a href="#method">분석 방법</a><a href="#problem">문제</a><a href="#how">작동 원리</a><a href="#results">결과</a><a href="#review">현업 검증</a><a href="#terms">용어</a></div>
+  <a class="go" href="demo.html">3D 체험</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">캡스톤 디자인 2 · 자율주행 교통 시뮬레이션</p>
+    <h1>WEAVE</h1>
+    <p class="t2">엇갈림 구간 협력형 자율주행 알고리즘</p>
+    <p class="t3">자율주행차가 늘어나면 고속도로가 더 막힐 수도 있습니다. 저희는 그 문제가 가장 크게 나타나는 엇갈림 구간을 찾아냈고, 차로를 언제 어떻게 바꿀지 판단하는 두 가지 규칙으로 병목을 줄였습니다.</p>
+    <div class="cta"><a class="btn pri" href="demo.html">3D로 직접 체험하기</a><a class="btn ghost" href="#how">작동 원리 보기</a></div>
+    <div class="facts">
+      <div><b>3,172회</b>SUMO 시뮬레이션</div>
+      <div><b>−41%</b>지체 감소</div>
+      <div><b>−80%</b>고위험 상충 감소</div>
+      <div><b>6 KB</b>알고리즘 크기</div>
+    </div>
+  </div>
+  <canvas id="road1" aria-hidden="true"></canvas>
+</header>
+
+<main>
+<section id="overview"><div class="wrap">
+  <p class="eyebrow">한눈에 보기</p>
+  <h2>문제를 찾고, 원인을 밝히고, 규칙으로 풀었습니다</h2>
+  <div class="grid g3 mt">
+    <div class="card"><span class="pill or">문제</span><h3 style="margin-top:14px">자율주행차가 늘수록 엇갈림 구간이 막혔습니다</h3><p>자율주행차 70%(성향 혼합)에서 엇갈림 구간 속도가 27.8 km/h로 떨어지고, 1시간 동안 932대가 도로에 들어오지 못했습니다.</p></div>
+    <div class="card"><span class="pill">해결</span><h3 style="margin-top:14px">엇갈림을 미리 인지하는 두 가지 규칙</h3><p>나갈 차는 미리 오른쪽 차로로 옮기고, 통과 차는 합류 차가 오면 안전할 때만 비켜줍니다. 1초마다 판단하는 6 KB의 규칙입니다.</p></div>
+    <div class="card"><span class="pill gr">효과</span><h3 style="margin-top:14px">더 빠르고, 더 안전하게</h3><p>18개 조건 평균으로 지체 41%, 고위험 상충 80%, 진입 실패 차량 46%가 줄고 통과량은 4% 늘었습니다.</p></div>
+  </div>
+</div></section>
+
+<section id="background" class="alt"><div class="wrap">
+  <p class="eyebrow">연구 배경</p>
+  <h2>엇갈림 구간은 고속도로에서 가장 복잡한 곳입니다</h2>
+  <p class="lead">진입램프와 진출램프가 가까이 붙어 있으면, 들어오는 차는 왼쪽으로, 나가는 차는 오른쪽으로 짧은 거리 안에서 서로 엇갈리며 차로를 바꿔야 합니다. 이 구간을 엇갈림 구간이라고 부르며, 고속도로의 대표적인 병목입니다.</p>
+  <figure class="fig mt">
+    <svg viewBox="0 0 1000 235" role="img" aria-label="엇갈림 구간 구조: 진입램프로 들어온 차는 왼쪽으로, 본선에서 나갈 차는 오른쪽으로 600 m 안에서 차로를 바꿉니다">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffffff"/></marker>
+      <marker id="ag" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#30d158"/></marker></defs>
+      <rect x="0" y="40" width="1000" height="120" fill="#3a3a3e"/>
+      <rect x="300" y="160" width="400" height="30" fill="#3a3a3e"/>
+      <polygon points="120,230 165,230 310,190 300,160" fill="#3a3a3e"/>
+      <polygon points="690,160 700,190 845,230 890,230" fill="#3a3a3e"/>
+      <g stroke="#b8b8c0" stroke-width="2" stroke-dasharray="14 14"><line x1="0" y1="70" x2="1000" y2="70"/><line x1="0" y1="100" x2="1000" y2="100"/><line x1="0" y1="130" x2="1000" y2="130"/><line x1="300" y1="160" x2="700" y2="160"/></g>
+      <rect x="300" y="28" width="400" height="6" rx="3" fill="#0066cc"/>
+      <text x="500" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="#0066cc">엇갈림 구간 600 m</text>
+      <path d="M330 176 C 420 176, 450 145, 540 145" stroke="#ffffff" stroke-width="3" fill="none" marker-end="url(#ar)"/>
+      <path d="M380 115 C 470 115, 520 176, 640 176" stroke="#30d158" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <text x="40" y="222" font-size="14" fill="#6e6e73">진입램프</text>
+      <text x="900" y="222" font-size="14" fill="#6e6e73">진출램프</text>
+    </svg>
+    <figcaption>흰 화살표: 진입램프로 들어와 본선으로 가는 차 · 초록 화살표: 본선에서 진출램프로 나가는 차. 두 흐름이 600 m 안에서 서로 엇갈립니다.</figcaption>
+  </figure>
+  <div class="grid g2 mt">
+    <div class="card"><h3>자율주행차의 정속 주행</h3><p>자율주행차는 제한속도를 지키며 일정한 간격으로 달립니다. 흐름을 고르게 만들 수도 있지만, 빨리 가려는 차에게는 움직이는 병목이 될 수도 있습니다.</p></div>
+    <div class="card"><h3>연구 질문</h3><p>자율주행차 비율과 교통량이 바뀔 때 흐름과 안전은 어떻게 달라지는가. 문제가 생긴다면 자율주행차의 판단 방식으로 해결할 수 있는가.</p></div>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <p class="eyebrow">분석 방법</p>
+  <h2>실제 고속도로를 시뮬레이터로 옮겨 3,172번 실험했습니다</h2>
+  <p class="lead">인천국제공항고속도로 청라IC → 노오지JCT 하행 4 km(편도 4차로, 제한속도 100 km/h)를 오픈소스 교통 시뮬레이터 SUMO로 구현했습니다. 실제 이 구간에는 엇갈림이 없어, 같은 본선 조건에 600 m 엇갈림 구간을 가상으로 설정했습니다.</p>
+  <div class="grid g4 mt">
+    <div class="card"><div class="num bl">0.65–0.80</div><div class="lab">교통량 (v/c)</div><p>도로 용량의 65–80%가 찬 혼잡 직전 상태</p></div>
+    <div class="card"><div class="num bl">30–70%</div><div class="lab">자율주행차 비율</div><p>효과가 뚜렷하게 나타난 범위</p></div>
+    <div class="card"><div class="num bl">2가지</div><div class="lab">자율주행 성향</div><p>일반형 / 혼합형(보수·일반·공격 1/3씩)</p></div>
+    <div class="card"><div class="num bl">5회</div><div class="lab">반복 실험</div><p>조건마다 난수를 바꿔 평균 (알고리즘 검증은 3회)</p></div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>단계</th><th style="text-align:left">무엇을 했나</th><th>실행</th></tr></thead>
+      <tbody>
+        <tr><td>1–3차</td><td style="text-align:left">직선 구간·램프 합류, 실측 속도 보정</td><td>1,910회</td></tr>
+        <tr><td>4–5차</td><td style="text-align:left">엇갈림 구간 도입, 피드백 반영 본 분석</td><td>922회</td></tr>
+        <tr><td>6–7차</td><td style="text-align:left">국내외 자율주행 기술 조사, WEAVE 설계·검증</td><td>280회</td></tr>
+        <tr><td>9차</td><td style="text-align:left">팀 설계안 차로 운영 전략 검증</td><td>60회</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small" style="margin-top:12px">일반차는 사람 운전 특성을 반영한 EIDM 모델, 자율주행차는 적응형 순항제어(ACC) 모델로 구현했고, 안전은 충돌까지 남은 시간(TTC)으로 측정했습니다.</p>
+</div></section>
+
+<section id="problem" class="alt"><div class="wrap">
+  <p class="eyebrow">발견한 문제</p>
+  <h2>직선에서는 좋아졌지만, 엇갈림 구간에서는 막혔습니다</h2>
+  <p class="lead">용량의 80%가 찬 직선 구간에서는 자율주행차가 30%만 섞여도 평균속도가 71에서 86 km/h로 21% 올랐습니다. 그런데 엇갈림 구간에서는 자율주행차가 늘수록 오히려 나빠졌습니다.</p>
+  <div class="grid g2 mt" style="align-items:stretch">
+    <figure class="fig">
+      <h4>엇갈림 구간 진입 실패 차량 (대/시간)</h4>
+      <svg viewBox="0 0 460 262" role="img" aria-label="자율주행차 비율별 진입 실패 차량. 일반형은 70%에서 34대, 혼합형은 50% 188대, 60% 574대, 70% 932대" style="margin-top:12px">
+        <g font-size="12" fill="#86868b">
+          <line x1="44" y1="220" x2="450" y2="220" stroke="#d2d2d7"/>
+          <line x1="44" y1="170" x2="450" y2="170" stroke="#eeeef2"/><text x="38" y="174" text-anchor="end">250</text>
+          <line x1="44" y1="120" x2="450" y2="120" stroke="#eeeef2"/><text x="38" y="124" text-anchor="end">500</text>
+          <line x1="44" y1="70" x2="450" y2="70" stroke="#eeeef2"/><text x="38" y="74" text-anchor="end">750</text>
+          <line x1="44" y1="20" x2="450" y2="20" stroke="#eeeef2"/><text x="38" y="24" text-anchor="end">1,000</text>
+          <text x="38" y="224" text-anchor="end">0</text>
+        </g>
+        <g>
+          <rect x="398" y="213.2" width="24" height="6.8" fill="#c7c7cc"/>
+          <rect x="266" y="182.4" width="24" height="37.6" fill="#f08a24"/>
+          <rect x="346" y="105.2" width="24" height="114.8" fill="#f08a24"/>
+          <rect x="426" y="33.6" width="24" height="186.4" fill="#f08a24"/>
+        </g>
+        <g font-size="12" font-weight="700" fill="#1d1d1f" text-anchor="middle">
+          <text x="278" y="176">188</text><text x="358" y="99">574</text><text x="410" y="207">34</text><text x="438" y="27">932</text>
+        </g>
+        <g font-size="12" fill="#86868b" text-anchor="middle"><text x="102" y="214">0</text><text x="182" y="214">0</text></g>
+        <g font-size="12.5" fill="#6e6e73" text-anchor="middle">
+          <text x="102" y="242">30%</text><text x="182" y="242">40%</text><text x="262" y="242">50%</text><text x="342" y="242">60%</text><text x="422" y="242">70%</text>
+        </g>
+      </svg>
+      <figcaption><span style="color:#aeaeb2">■</span> 일반형 &nbsp; <span style="color:#f08a24">■</span> 혼합형 · v/c 0.80 · 자율주행차 비율별 · 5회 평균 (30·40%는 모두 0대)</figcaption>
+    </figure>
+    <div class="grid" style="gap:18px">
+      <div class="card"><div class="num or">932대</div><div class="lab">도로에 들어오지 못한 차량</div><p>혼합형 자율주행차 70%, 1시간 기준</p></div>
+      <div class="card"><div class="num or">27.8 km/h</div><div class="lab">엇갈림 구간 평균속도</div><p>자율주행차가 없을 때는 68.9 km/h</p></div>
+    </div>
+  </div>
+  <h3 class="mt">왜 이런 일이 생겼을까요</h3>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><h4>1 · 늦은 차로변경</h4><p>나갈 차량이 엇갈림 구간에 들어와서야 오른쪽으로 옮기며 본선 흐름을 끊습니다.</p></div>
+    <div class="card"><h4>2 · 양보하지 않음</h4><p>보수형 자율주행차는 합류 차량에게 길을 내주지 않아 들어올 틈이 생기지 않습니다.</p></div>
+    <div class="card"><h4>3 · 급제동의 전파</h4><p>끼어들기를 당한 차의 급제동이 뒤로 번집니다. 비상제동의 99% 이상이 이 경우였습니다.</p></div>
+  </div>
+  <p class="body" style="margin-top:24px">직선에서는 개선이 분명했으니, 문제는 자율주행 자체가 아니라 엇갈림 구간에서 <b style="color:var(--ink)">언제, 어느 차로로 갈지 판단하는 방식</b>에 있다고 결론지었습니다.</p>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <p class="eyebrow">작동 원리</p>
+  <h2>WEAVE는 두 가지 규칙만으로 움직입니다</h2>
+  <p class="lead">WEAVE(Weaving-aware Efficient Autonomous Vehicle Engine)는 엇갈림 구간과 그 앞 600 m에서만 작동하는 판단 계층입니다. 가속과 감속은 기존 순항제어가 그대로 맡고, WEAVE는 1초마다 주변 차량을 읽어 차로만 결정합니다. weave에는 '엮다'라는 뜻도 있어, 엇갈리는 차들을 하나의 흐름으로 엮는다는 의미를 담았습니다.</p>
+  <div class="grid g2 mt">
+    <div class="card">
+      <span class="pill">규칙 1</span>
+      <h3 style="margin-top:14px">사전 차로 정리 — 한발 먼저</h3>
+      <p>나갈 자율주행차는 엇갈림 구간 600 m 전부터 1초마다 한 차로씩 오른쪽으로 옮겨 둡니다. 엇갈림 구간 안에서 급하게 끼어드는 일이 사라집니다.</p>
+      <svg viewBox="0 0 520 150" style="width:100%;height:auto;margin-top:18px;border-radius:12px;background:var(--bg)" role="img" aria-label="나갈 차량이 엇갈림 구간 전에 한 차로씩 오른쪽으로 이동">
+        <rect x="14" y="18" width="492" height="96" rx="6" fill="#3a3a3e"/>
+        <rect x="300" y="18" width="206" height="96" fill="#2e4f7c"/>
+        <g stroke="#b8b8c0" stroke-width="1.5" stroke-dasharray="10 10"><line x1="14" y1="42" x2="506" y2="42"/><line x1="14" y1="66" x2="506" y2="66"/><line x1="14" y1="90" x2="506" y2="90"/></g>
+        <g fill="#30d158"><rect x="40" y="24" width="34" height="12" rx="4"/><rect x="108" y="48" width="34" height="12" rx="4"/><rect x="176" y="72" width="34" height="12" rx="4"/><rect x="244" y="96" width="34" height="12" rx="4"/></g>
+        <text x="403" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#0066cc">엇갈림 구간</text>
+        <text x="150" y="138" text-anchor="middle" font-size="13" fill="#6e6e73">600 m 전부터 한 차로씩</text>
+      </svg>
+      <p class="small" style="margin-top:12px">착안: Tesla FSD의 출구 전 사전 차로 선택 · 효과: 나가는 차량 지체 −45%</p>
+    </div>
+    <div class="card">
+      <span class="pill">규칙 2</span>
+      <h3 style="margin-top:14px">합류 배려 양보 — 필요할 때만</h3>
+      <p>맨 오른쪽 차로의 통과 자율주행차는 세 조건을 모두 만족할 때만 왼쪽으로 비켜줍니다. 조건 없이 양보하면 연쇄 차로변경이 생겨 오히려 흐름이 깨지기 때문입니다.</p>
+      <div class="cond"><b>①</b><span>옆 보조차로 40 m 안에 합류·진출 차량이 있다</span></div>
+      <div class="cond"><b>②</b><span>왼쪽 차로가 지금 차로보다 5%p 이상 덜 붐빈다</span></div>
+      <div class="cond"><b>③</b><span>왼쪽 차로 앞뒤 차량과 안전 간격이 확보된다</span></div>
+      <div class="formula">뒤차 간격 ≥ v<sub>뒤</sub>×0.4초 + (v<sub>뒤</sub>² − v<sub>나</sub>²) ÷ (2×3 m/s²) + v<sub>나</sub>×1.5초</div>
+      <p class="small" style="margin-top:10px">반응시간 0.4초·감속도 3 m/s²는 자율주행 국제기준 UN R157 값입니다. 차간시간은 기준(1.0초)보다 보수적인 1.5초를 썼습니다. 착안: GM Super Cruise · Mobileye RSS</p>
+    </div>
+  </div>
+  <div class="card mt">
+    <h3>더하지 않은 것도 설계입니다</h3>
+    <p>일곱 가지 기능을 만들어 시험했습니다. 모든 차에 같은 행동을 시키는 기능은 오히려 흐름을 막았습니다. 강제로 차로를 비우면 약 2,000대가 진입하지 못했고, 다 같이 감속하면 도로 용량이 줄었습니다. 필요한 차량이 필요한 순간에만 움직이는 두 규칙만 남긴 결과, 코드 전체가 6 KB인 가벼운 알고리즘이 되었습니다.</p>
+  </div>
+</div></section>
+
+<section id="results" class="alt"><div class="wrap">
+  <p class="eyebrow">검증 결과</p>
+  <h2>지체는 41%, 고위험 상충은 80% 줄었습니다</h2>
+  <p class="lead">교통량 2가지 × 램프 교통 비율 3가지 × 자율주행차 비율 3가지, 총 18개 조건에서 같은 차량 수요를 두고 판단 규칙만 바꿔 비교했습니다.</p>
+  <div class="grid g4 mt">
+    <div class="card"><div class="num gr">−41%</div><div class="lab">지체</div><p>71.3 → 41.9초/대</p></div>
+    <div class="card"><div class="num gr">−80%</div><div class="lab">고위험 상충</div><p>8.4 → 1.7건/시간</p></div>
+    <div class="card"><div class="num gr">−46%</div><div class="lab">진입 실패 차량</div><p>260 → 141대</p></div>
+    <div class="card"><div class="num bl">+4%</div><div class="lab">통과량</div><p>5,868 → 6,108대/시간</p></div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>18개 조건 평균</th><th>일반형 자율주행</th><th>혼합형 자율주행</th><th>WEAVE</th></tr></thead>
+      <tbody>
+        <tr><td>지체 (초/대)</td><td>71.3</td><td>98.9</td><td class="w">41.9</td></tr>
+        <tr><td>나가는 차량 지체 (초/대)</td><td>82.0</td><td>116.0</td><td class="w">45.3</td></tr>
+        <tr><td>고위험 상충 (건/시간)</td><td>8.4</td><td>55.6</td><td class="w">1.7</td></tr>
+        <tr><td>진입 실패 차량 (대)</td><td>260</td><td>364</td><td class="w">141</td></tr>
+        <tr><td>통과량 (대/시간)</td><td>5,868</td><td>5,682</td><td class="w">6,108</td></tr>
+        <tr><td>비상제동 (회)</td><td>43</td><td>102</td><td class="w">67</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small" style="margin-top:12px">비상제동은 일반형보다 늘었습니다. 시뮬레이션의 차로변경이 한순간에 이루어지는 방식과 관련이 있어, 부드러운 조향 적용을 다음 과제로 두었습니다.</p>
+  <div class="grid g2 mt">
+    <div class="card"><span class="pill gr">도로 쪽 해법</span><h3 style="margin-top:14px">차로 운영을 더하면 진입 실패가 0대</h3><p>직진 자율주행차가 엇갈림 구간의 4·5차로에 들어가지 않도록 차로를 나누자, 가장 나빴던 혼합형 70%에서 진입 실패 차량이 932대에서 0대가 되고, 엇갈림 구간 속도는 27.8에서 77.3 km/h로 올랐습니다.</p></div>
+    <div class="card"><span class="pill">제안</span><h3 style="margin-top:14px">차량과 도로를 단계적으로</h3><p>자율주행차가 적은 초기에는 소프트웨어 업데이트만으로 적용할 수 있는 WEAVE를, 자율주행차가 많아지는 시기에는 엇갈림 구간 차로 운영을 더하는 단계적 도입을 제안합니다.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="band">
+    <div>
+      <p class="eyebrow" style="color:#64a8ff">3D 체험</p>
+      <h2 style="color:var(--on-dark)">숫자 대신, 직접 보세요</h2>
+      <p>시뮬레이션의 실제 차량 궤적을 3D로 재생합니다. 기존 방식과 WEAVE를 바꿔 보고, 나란히 비교하고, 나가는 차를 따라가 보세요. 손가락으로 돌리고 확대할 수 있습니다.</p>
+      <div style="margin-top:24px"><a class="btn pri" href="demo.html">3D 체험 열기</a></div>
+    </div>
+    <canvas id="road2" aria-hidden="true"></canvas>
+  </div>
+</div></section>
+
+<section id="review" class="alt"><div class="wrap">
+  <p class="eyebrow">현업 검증</p>
+  <h2>자율주행 실무진께 두 차례 자문을 받았습니다</h2>
+  <p class="lead">현대자동차 자율주행 · 42dot 자율주행 연구원 및 팀장님의 의견입니다.</p>
+  <div class="grid g3 mt">
+    <div class="card"><span class="pill or">1차 자문</span><blockquote>“차로변경 시 조향을 더 부드럽게 조정해야 합니다.”</blockquote><p>시뮬레이션 충돌 34건 중 32건이 사전 차로 이동 구간의 추돌이었고, 같은 방향의 지적이었습니다.</p></div>
+    <div class="card"><span class="pill gr">2차 평가</span><blockquote>“차로변경 인식에서 현재 상용 시스템보다 가장 안전하고, 인식을 잘한다.”</blockquote><p>실무진 의견을 그대로 옮긴 것으로, 상용 시스템과의 직접 비교 실험은 하지 않았습니다.</p></div>
+    <div class="card"><span class="pill or">과제</span><blockquote>“용량은 줄이면서 정확도를 높이고, 속도는 법적 기준과의 타협점을 찾을 것.”</blockquote><p>WEAVE 자체는 6 KB 규칙이라 부담이 적습니다. 80·90 km/h 단계 운영을 추가로 검증할 계획입니다.</p></div>
+  </div>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <p class="eyebrow">한계와 다음 단계</p>
+  <h2>남은 과제도 분명합니다</h2>
+  <div class="grid g2 mt">
+    <div class="card"><h3>한계</h3>
+      <p>엇갈림 구간은 같은 본선 조건의 가상 구간입니다. 알고리즘 검증은 조건당 3회 반복입니다. 시뮬레이션은 차량 인식이 완벽하고 차로변경이 순간적으로 이루어진다고 가정합니다.</p></div>
+    <div class="card"><h3>다음 단계</h3>
+      <div class="step" style="margin-top:14px"><div class="n">1</div><p>3초 이상에 걸친 부드러운 차로변경 조향</p></div>
+      <div class="step" style="margin-top:10px"><div class="n">2</div><p>차량·구조물 인식 학습 보강과 인식 모델 경량화</p></div>
+      <div class="step" style="margin-top:10px"><div class="n">3</div><p>80·90 km/h 단계 운영의 효율 손실 검증</p></div>
+      <div class="step" style="margin-top:10px"><div class="n">4</div><p>실제 엇갈림 구간 데이터로 검증</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="terms" class="alt"><div class="wrap">
+  <p class="eyebrow">용어</p>
+  <h2>처음 보면 낯선 말들</h2>
+  <div class="mt" style="max-width:780px">
+    <details><summary>엇갈림 구간</summary><p>진입램프와 진출램프가 가까이 붙어, 들어오는 차와 나가는 차가 짧은 구간 안에서 서로 차로를 바꾸는 곳입니다.</p></details>
+    <details><summary>v/c (교통량 대 용량비)</summary><p>교통량을 도로가 처리할 수 있는 최대 교통량으로 나눈 값입니다. 0.80은 용량의 80%가 찬 혼잡 직전 상태입니다.</p></details>
+    <details><summary>지체</summary><p>실제로 걸린 시간에서 제한속도로 달렸을 때 걸리는 시간을 뺀 값입니다. 차 한 대가 막혀서 더 쓴 시간입니다.</p></details>
+    <details><summary>상충 · 고위험 상충</summary><p>두 차가 지금 속도로 계속 가면 3초 안에 부딪히는 상황을 상충, 그중 0.9초 이하인 경우를 고위험 상충이라고 합니다.</p></details>
+    <details><summary>일반형 · 혼합형 자율주행차</summary><p>일반형은 앞차와 0.9초 간격을 두고 협력적으로 차로를 바꾸는 자율주행차입니다. 혼합형은 보수형·일반형·공격형이 1/3씩 섞인 경우입니다.</p></details>
+    <details><summary>SUMO</summary><p>독일 항공우주센터(DLR)가 개발한 오픈소스 미시 교통 시뮬레이터입니다. 차량 한 대 한 대의 움직임을 0.1초 단위로 계산합니다.</p></details>
+    <details><summary>UN R157</summary><p>자율주행 차로유지 시스템에 대한 국제기준입니다. 차로를 바꿀 때 확보해야 할 안전 간격을 정하고 있습니다.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><b>WEAVE</b> · 엇갈림 구간 협력형 자율주행 알고리즘 · 캡스톤 디자인 2</p>
+  <p style="margin-top:6px">분석 대상 인천국제공항고속도로 청라IC → 노오지JCT 하행 4 km (엇갈림 구간은 같은 본선 조건의 가상 구간) · SUMO 1.27 미시 교통 시뮬레이션 3,172회</p>
+  <p style="margin-top:14px"><a href="demo.html" style="color:#64a8ff">3D 체험 열기 →</a></p>
+</div></footer>
+
+<script>
+// 히어로·안내 띠의 도로 그림: 차들이 천천히 흐르는 장식 (움직임 최소화 설정이면 멈춤)
+(function () {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function road(id, lanes, n) {
+    const c = document.getElementById(id); if (!c) return;
+    const g = c.getContext("2d"); let W, H; const cars = [];
+    let seed = id.length * 97 + 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    function size() { const d = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+    size(); addEventListener("resize", size);
+    for (let i = 0; i < n; i++) { const r = rnd(); cars.push({ x: rnd() * 1.2 - 0.1, l: Math.floor(rnd() * lanes), v: 0.00045 + rnd() * 0.00025,
+      c: r < 0.55 ? "#40c8ff" : r < 0.7 ? "#30d158" : "#d8d8dc", len: rnd() < 0.08 ? 40 : 18 }); }
+    function draw() {
+      const lh = Math.min(22, (H - 20) / lanes), top = (H - lh * lanes) / 2;
+      g.fillStyle = "#1d1d1f"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#343438"; g.fillRect(0, top, W, lh * lanes);
+      g.strokeStyle = "rgba(200,200,208,0.55)"; g.setLineDash([16, 18]); g.lineWidth = 1.5;
+      for (let k = 1; k < lanes; k++) { g.beginPath(); g.moveTo(0, top + k * lh); g.lineTo(W, top + k * lh); g.stroke(); }
+      for (const a of cars) { if (!still) { a.x += a.v; if (a.x > 1.1) a.x = -0.1; }
+        g.fillStyle = a.c; g.beginPath(); const x = a.x * W, y = top + a.l * lh + lh * 0.25;
+        if (g.roundRect) g.roundRect(x, y, a.len, lh * 0.5, 3); else g.rect(x, y, a.len, lh * 0.5); g.fill(); }
+      if (!still) requestAnimationFrame(draw);
+    }
+    draw();
+  }
+  road("road1", 5, 34); road("road2", 4, 16);
+})();
+</script>
+</body>
+</html>

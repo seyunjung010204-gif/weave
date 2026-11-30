@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WEAVE · 3D 체험</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 전시 키오스크: 화면 전체 3D 도로 + 차분한 반투명 패널. 발표 PPT와 같은 밝은 회색 단일 테마로 고정 */
+:root {
+  --bg: #efeff1; --ink: #1d1d1f; --sub: #6e6e73; --ter: #86868b;
+  --glass: rgba(255,255,255,0.86); --glass-line: rgba(0,0,0,0.05);
+  --blue: #0066cc; --orange: #c25b00; --green: #1b7f3b;
+  --font: "SF Pro Display", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); overflow: hidden;
+  -webkit-font-smoothing: antialiased; touch-action: none; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+.glass { background: var(--glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--glass-line); border-radius: 22px; box-shadow: 0 8px 30px rgba(0,0,0,0.06); z-index: 5; }
+#brand { position: fixed; top: calc(18px + env(safe-area-inset-top,0px)); left: max(20px, env(safe-area-inset-left,0px));
+  padding: 14px 20px; display: flex; flex-direction: column; gap: 2px; }
+#brand .word { font-weight: 900; font-size: 32px; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
+#brand .back { font-size: 12.5px; font-weight: 700; color: var(--blue); text-decoration: none; margin-bottom: 4px; }
+#brand .tag { font-size: 14px; font-weight: 700; }
+#brand .meta { font-size: 11.5px; color: var(--sub); }
+#seg { position: fixed; top: calc(22px + env(safe-area-inset-top,0px)); left: 50%; transform: translateX(-50%);
+  display: flex; padding: 5px; gap: 4px; border-radius: 999px; }
+#seg button, .ctl button { font: inherit; border: 0; background: transparent; color: var(--ink); cursor: pointer;
+  padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+#seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#seg button:focus-visible, .ctl button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#info { position: fixed; top: calc(18px + env(safe-area-inset-top,0px)); right: max(20px, env(safe-area-inset-right,0px));
+  width: 280px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+#info .lab { font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: 0.02em; }
+#info .title { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+#info .desc { font-size: 13px; color: var(--sub); line-height: 1.5; }
+.live { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.live div { background: rgba(255,255,255,0.8); border-radius: 14px; padding: 10px 12px; }
+.live b { display: block; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.live span { font-size: 11.5px; color: var(--sub); }
+.key { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--sub); }
+.key i { display: inline-block; width: 22px; height: 10px; border-radius: 5px; margin-right: 8px; vertical-align: middle; }
+.result { border-top: 1px solid var(--glass-line); padding-top: 10px; font-size: 13px; line-height: 1.55; }
+.result strong { font-weight: 900; }
+#bar { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom,0px)); left: 50%; transform: translateX(-50%);
+  width: min(920px, calc(100% - 40px)); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctl { display: flex; gap: 2px; align-items: center; }
+.ctl button { padding: 9px 13px; font-size: 14px; }
+.ctl button[aria-pressed="true"] { background: rgba(0,0,0,0.08); }
+#play { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: var(--ink) !important; color: #fff !important; }
+#time { flex: 1; min-width: 140px; display: flex; align-items: center; gap: 10px; }
+#time input { flex: 1; accent-color: var(--blue); }
+#time span { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; min-width: 64px; }
+.tag3d { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%,-100%); font-size: 12.5px; font-weight: 700;
+  padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.85); color: var(--ink); white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+.tag3d.zone { color: var(--blue); }
+.vlabel { position: fixed; left: max(24px, env(safe-area-inset-left,0px)); font-size: 15px; font-weight: 900; padding: 6px 14px;
+  border-radius: 999px; background: rgba(255,255,255,0.85); pointer-events: none; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 50;
+  font-size: 15px; color: var(--sub); }
+#loading b { display: block; font-size: 56px; font-weight: 900; letter-spacing: -0.04em; text-align: center; color: var(--ink); }
+@media (max-width: 1320px) and (min-width: 901px) {
+  #seg { top: calc(118px + env(safe-area-inset-top,0px)); left: max(20px, env(safe-area-inset-left,0px)); transform: none; }
+  #info { width: 250px; }
+}
+@media (max-width: 900px) {
+  #info { top: auto; bottom: calc(96px + env(safe-area-inset-bottom,0px)); width: auto; left: max(16px, env(safe-area-inset-left,0px));
+    right: max(16px, env(safe-area-inset-right,0px)); padding: 12px 14px; }
+  #info .desc, .key, .result { display: none; }
+  #seg { top: calc(96px + env(safe-area-inset-top,0px)); max-width: calc(100% - 32px); overflow-x: auto; }
+  #seg button { padding: 8px 12px; font-size: 13.5px; }
+  #brand .word { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading"><div><b>WEAVE</b>시뮬레이션 데이터를 불러오는 중…</div></div>
+
+<div id="brand" class="glass">
+  <a href="index.html" class="back">← WEAVE 소개로</a>
+  <div class="word">WEAVE 3D</div>
+  <div class="tag">엇갈림 구간 협력형 자율주행 알고리즘</div>
+  <div class="meta">청라IC → 노오지JCT · 가상 엇갈림 구간 · SUMO 시뮬레이션</div>
+</div>
+
+<div id="seg" class="glass" role="group" aria-label="시나리오">
+  <button id="s-mixed" aria-pressed="false">기존 혼합형</button>
+  <button id="s-weave" aria-pressed="true">WEAVE</button>
+  <button id="s-lane" aria-pressed="false">차로 운영</button>
+  <button id="s-cmp" aria-pressed="false">나란히 비교</button>
+</div>
+
+<aside id="info" class="glass">
+  <div class="lab" id="i-lab">지금 보는 장면</div>
+  <div class="title" id="i-title">WEAVE</div>
+  <div class="desc" id="i-desc"></div>
+  <div class="live">
+    <div><b id="l-spd">–</b><span>엇갈림 구간 평균속도 km/h</span></div>
+    <div><b id="l-n">–</b><span>화면 속 차량 (대)</span></div>
+  </div>
+  <div class="key">
+    <div><i style="background:#40c8ff"></i>자율주행차</div>
+    <div><i style="background:#30d158"></i>곧 나갈 자율주행차</div>
+    <div><i style="background:#d8d8dc"></i>일반차</div>
+    <div id="k-ban" hidden><i style="background:#f6c9c0"></i>직진 자율주행차 진입 금지 차로</div>
+  </div>
+  <div class="result" id="i-res"></div>
+</aside>
+
+<div id="bar" class="glass">
+  <div class="ctl"><button id="play" aria-label="일시정지">❚❚</button></div>
+  <div class="ctl" role="group" aria-label="재생 속도">
+    <button data-sp="1" aria-pressed="false">1×</button><button data-sp="2" aria-pressed="true">2×</button><button data-sp="4" aria-pressed="false">4×</button>
+  </div>
+  <div id="time"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span id="tlab">0.0초</span></div>
+  <div class="ctl" role="group" aria-label="카메라">
+    <button data-cam="all" aria-pressed="false">전체</button><button data-cam="merge" aria-pressed="true">진입부</button>
+    <button data-cam="follow" aria-pressed="false">따라가기</button><button data-cam="side" aria-pressed="false">운전석 옆</button>
+  </div>
+  <div class="ctl"><button id="tour" aria-pressed="false" title="일정 시간마다 장면과 시점을 자동으로 바꿉니다">전시 모드</button>
+    <button id="fs" aria-label="전체 화면">⤢</button></div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script>
+(async function () {
+  const SC = {
+    mixed: { file: "data_1_mixed.json", title: "기존 혼합형", lab: "문제 상황",
+      desc: "보수·일반·공격형이 1/3씩 섞인 자율주행차 70%. 나갈 차(초록)가 엇갈림 구간 안에서야 차로를 바꾸며 진입부가 막힙니다.",
+      res: "5차 결과 (v/c 0.80, 혼입률 70%)<br><strong style='color:var(--orange)'>미진입 932대 · 엇갈림 27.8 km/h</strong>" },
+    weave: { file: "data_3_cwa.json", title: "WEAVE", lab: "제안 알고리즘",
+      desc: "나갈 차(초록)는 엇갈림 600 m 전부터 미리 오른쪽 차로로 이동하고, 맨 오른쪽 통과 차는 합류 차가 있을 때 안전 간격이 확인되면 왼쪽으로 비켜줍니다.",
+      res: "엇갈림 18개 조건 평균 (일반형 대비)<br><strong style='color:var(--green)'>지체 −41% · 고위험 상충 −80%</strong>" },
+    lane: { file: "data_4_lm.json", title: "차로 운영 (팀 설계안)", lab: "도로 쪽 해법",
+      desc: "혼합형 자율주행차 70%에 차로 운영을 적용했습니다. 직진 자율주행차는 엇갈림 구간의 4·5차로(붉은 차로)에 들어가지 않습니다.",
+      res: "9차 결과 (혼합형 70%)<br><strong style='color:var(--green)'>미진입 932 → 0대 · 27.8 → 77.3 km/h</strong>" }
+  };
+  // 데이터 (오프라인 판은 window.WEAVE_DATA에 내장)
+  const load = async k => (window.WEAVE_DATA && window.WEAVE_DATA[k]) || (await (await fetch(SC[k].file)).json());
+  const D = {};
+  try { for (const k of Object.keys(SC)) D[k] = await load(k); }
+  catch (e) { document.getElementById("loading").innerHTML = "<div>데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.</div>"; return; }
+
+  const CX = 1250, CY = 40;
+  const P = (x, y) => [x - CX, -(y - CY)];
+  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0xefeff1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.getElementById("stage").appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 6000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 15; controls.maxDistance = 1800;
+
+  // ---------------- 장면 만들기
+  function buildScene(d) {
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xefeff1, 650, 1800);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcfd6, 0.78));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.62); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); const sc_ = sun.shadow.camera; sc_.left = -160; sc_.right = 160; sc_.top = 160; sc_.bottom = -160; sc_.near = 10; sc_.far = 900;
+    sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000), new THREE.MeshLambertMaterial({ color: 0xe6e6ea }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; scene.add(ground);
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x4a4a52 });
+    const banMat = new THREE.MeshLambertMaterial({ color: 0x9a5a52 });
+    const railMat = new THREE.MeshLambertMaterial({ color: 0xc9c9cf });
+    const markMat = new THREE.MeshBasicMaterial({ color: 0xf2f2f6 });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xfafafa });
+    function ribbon(sh, w, mat, y) {
+      const pos = [], idx = [];
+      for (let i = 0; i < sh.length; i++) {
+        const a = sh[Math.max(0, i - 1)], b = sh[Math.min(sh.length - 1, i + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+        const nx = -dy / n * w / 2, ny = dx / n * w / 2;
+        const L = P(sh[i][0] + nx, sh[i][1] + ny), R = P(sh[i][0] - nx, sh[i][1] - ny);
+        pos.push(L[0], y, L[1], R[0], y, R[1]);
+        if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, j) => (j % 3 === 1 ? 1 : 0)), 3));
+      const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; m.receiveShadow = true; scene.add(m);
+    }
+    function offset(sh, dd) {
+      return sh.map((p, i) => { const a = sh[Math.max(0, i - 1)], b = sh[Math.min(sh.length - 1, i + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; return [p[0] - dy / n * dd, p[1] + dx / n * dd]; });
+    }
+    function dashes(sh, y) {
+      for (let i = 0; i + 1 < sh.length; i++) {
+        const [ax, ay] = sh[i], [bx, by] = sh[i + 1], L = Math.hypot(bx - ax, by - ay);
+        for (let k = 0; k < L; k += 12) {
+          const k2 = Math.min(L, k + 4.5); const s = [[ax + (bx - ax) * k / L, ay + (by - ay) * k / L], [ax + (bx - ax) * k2 / L, ay + (by - ay) * k2 / L]];
+          ribbon(s, 0.3, markMat, y);
+        }
+      }
+    }
+    const byEdge = {};
+    d.lanes.forEach(l => { (byEdge[l.e] = byEdge[l.e] || []).push(l); ribbon(l.s, l.w + 0.02, l.ban ? banMat : roadMat, 0.02); });
+    Object.values(byEdge).forEach(ls => {
+      ls.sort((a, b) => a.i - b.i);
+      ls.forEach((l, j) => { if (j) dashes(offset(l.s, -l.w / 2), 0.12); });
+      const lo = ls[0], hi = ls[ls.length - 1];
+      ribbon(offset(lo.s, -lo.w / 2 + 0.25), 0.18, edgeMat, 0.12);
+      ribbon(offset(hi.s, hi.w / 2 - 0.25), 0.18, edgeMat, 0.12);
+    });
+    // 가드레일: 본선 바깥쪽(왼쪽)
+    function rail(sh) {
+      for (let i = 0; i + 1 < sh.length; i++) {
+        const [ax, ay] = sh[i], [bx, by] = sh[i + 1], L = Math.hypot(bx - ax, by - ay);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.75, 0.25), railMat);
+        const pa = P(ax, ay), pb = P(bx, by);
+        m.position.set((pa[0] + pb[0]) / 2, 0.38, (pa[1] + pb[1]) / 2); m.rotation.y = Math.atan2(-(pb[1] - pa[1]), pb[0] - pa[0]);
+        m.castShadow = true; scene.add(m);
+      }
+    }
+    Object.values(byEdge).forEach(ls => { const hi = ls[ls.length - 1]; if (ls.length > 1) rail(offset(hi.s, hi.w / 2 + 0.7)); });
+    // 차량: 인스턴스 메시 (차체 + 유리 지붕)
+    const N = d.veh.length;
+    const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), N);
+    const roof = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x26262a }), N);
+    const col = { a: new THREE.Color(0x40c8ff), x: new THREE.Color(0x30d158), h: new THREE.Color(0xd8d8dc) };
+    d.veh.forEach((v, i) => body.setColorAt(i, col[v[0]]));
+    body.instanceColor.needsUpdate = true;
+    body.count = roof.count = N;
+    const wheel = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14), new THREE.MeshLambertMaterial({ color: 0x1c1c1f }), N * 4);
+    body.castShadow = roof.castShadow = true;
+    scene.add(body, roof, wheel);
+    return { scene, body, roof, wheel, sun };
+  }
+  const views = {};
+  for (const k of Object.keys(SC)) {
+    const d = D[k];
+    // 프레임 인덱스: id -> [x, y, ang, spd]
+    d.F = d.frames.map(fr => { const m = new Map(); for (let i = 0; i < fr.length; i += 5) m.set(fr[i], [fr[i + 1] / 10, fr[i + 2] / 10, fr[i + 3], fr[i + 4] / 10]); return m; });
+    views[k] = Object.assign({ d }, buildScene(d));
+  }
+  document.getElementById("loading").hidden = true;
+
+  // ---------------- 차량 위치 갱신 (프레임 사이 보간)
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+  const QW = new THREE.Quaternion(), QX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  function lerpAng(a, b, t) { let d = ((b - a + 540) % 360) - 180; return a + d * t; }
+  function update(v, time) {
+    const d = v.d, n = d.F.length, f = Math.min(n - 1.0001, Math.max(0, time / d.dt)), i = Math.floor(f), t = f - i;
+    const A = d.F[i], B = d.F[Math.min(n - 1, i + 1)];
+    let sum = 0, cnt = 0, vis = 0;
+    for (let id = 0; id < d.veh.length; id++) {
+      const a = A.get(id);
+      if (!a) { v.body.setMatrixAt(id, HIDE); v.roof.setMatrixAt(id, HIDE); for (let k = 0; k < 4; k++) v.wheel.setMatrixAt(id * 4 + k, HIDE); continue; }
+      const b = B.get(id) || a;
+      const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, ang = lerpAng(a[2], b[2], t) * Math.PI / 180;
+      const [L, W] = [d.veh[id][1], d.veh[id][2]], heavy = L > 8, H = heavy ? 3.1 : 1.45;
+      const dx = Math.sin(ang), dy = Math.cos(ang);
+      const cx = x - dx * L / 2, cy = y - dy * L / 2, p = P(cx, cy);
+      Q.setFromAxisAngle(UP, Math.atan2(dy, dx));
+      M.compose(T.set(p[0], H / 2 + 0.32, p[1]), Q, S.set(L, H - 0.27, W)); v.body.setMatrixAt(id, M);
+      const hd = Math.atan2(dy, dx), cs = Math.cos(hd), sn = Math.sin(hd);
+      QW.copy(Q).multiply(QX);
+      [[L / 2 - 0.9, W / 2 - 0.12], [L / 2 - 0.9, -W / 2 + 0.12], [-L / 2 + 0.9, W / 2 - 0.12], [-L / 2 + 0.9, -W / 2 + 0.12]].forEach(([fx, fz], k) => {
+        M.compose(T.set(p[0] + cs * fx + sn * fz, 0.36, p[1] - sn * fx + cs * fz), QW, S.set(1, 1, 1)); v.wheel.setMatrixAt(id * 4 + k, M); });
+      const rl = heavy ? L * 0.18 : L * 0.5, off = heavy ? L * 0.38 : -L * 0.05;
+      M.compose(T.set(p[0] + Math.cos(Math.atan2(dy, dx)) * off, heavy ? H + 0.33 : H + 0.55, p[1] - Math.sin(Math.atan2(dy, dx)) * off), Q,
+        S.set(rl, heavy ? 0.12 : 0.62, W * 0.86));
+      v.roof.setMatrixAt(id, M);
+      vis++;
+      if (x > 911 && x < 1665) { sum += (a[3] + (b[3] - a[3]) * t); cnt++; }
+    }
+    v.body.instanceMatrix.needsUpdate = v.roof.instanceMatrix.needsUpdate = v.wheel.instanceMatrix.needsUpdate = true;
+    const tg = controls.target; v.sun.position.set(tg.x - 140, 260, tg.z + 160); v.sun.target.position.copy(tg); v.sun.target.updateMatrixWorld();
+    return { spd: cnt ? sum / cnt : 0, vis, frame: A };
+  }
+
+  // ---------------- 카메라
+  const CAMS = {
+    all: { p: [1180, 820, -980], t: [1260, 0, 40] },
+    merge: { p: [735, 120, -120], t: [1010, 0, 50] },
+    side: { p: [985, 4.5, 41], t: [1080, 2, 54] }
+  };
+  let camMode = "merge", followId = null, camAnim = null;
+  function goCam(m) {
+    camMode = m;
+    document.querySelectorAll("[data-cam]").forEach(b => b.setAttribute("aria-pressed", b.dataset.cam === m));
+    if (m === "follow") { followId = null; return; }
+    const c = CAMS[m];
+    camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(c.p[0] - CX, c.p[1], -(c.p[2] - CY) ),
+      t1: new THREE.Vector3(c.t[0] - CX, c.t[1], -(c.t[2] - CY)), k: 0 };
+  }
+  // 초기 위치
+  { const c = CAMS.merge; camera.position.set(c.p[0] - CX, c.p[1], -(c.p[2] - CY)); controls.target.set(c.t[0] - CX, c.t[1], -(c.t[2] - CY)); }
+
+  // ---------------- UI 상태
+  let mode = "weave", playing = true, speed = 2, time = 0;
+  const DUR = D.weave.frames.length * D.weave.dt - 0.4;
+  const segIds = { mixed: "s-mixed", weave: "s-weave", lane: "s-lane", cmp: "s-cmp" };
+  function setMode(m) {
+    mode = m;
+    Object.entries(segIds).forEach(([k, id]) => document.getElementById(id).setAttribute("aria-pressed", k === m));
+    const k = m === "cmp" ? "weave" : m, sc = SC[k];
+    document.getElementById("i-lab").textContent = m === "cmp" ? "나란히 비교" : sc.lab;
+    document.getElementById("i-title").textContent = m === "cmp" ? "기존  vs  WEAVE" : sc.title;
+    document.getElementById("i-desc").textContent = m === "cmp" ? "같은 교통량, 같은 시각. 위는 기존 혼합형, 아래는 WEAVE입니다." : sc.desc;
+    document.getElementById("i-res").innerHTML = m === "cmp" ? SC.mixed.res + "<br>" + SC.weave.res : sc.res;
+    document.getElementById("k-ban").hidden = m !== "lane";
+    lblTop.hidden = lblBot.hidden = m !== "cmp";
+  }
+  Object.entries(segIds).forEach(([k, id]) => document.getElementById(id).onclick = () => { stopTour(); setMode(k); });
+  const playBtn = document.getElementById("play");
+  playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "❚❚" : "▶"; playBtn.setAttribute("aria-label", playing ? "일시정지" : "재생"); };
+  document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { speed = +b.dataset.sp;
+    document.querySelectorAll("[data-sp]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  document.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => { stopTour(); goCam(b.dataset.cam); });
+  const scrub = document.getElementById("scrub"), tlab = document.getElementById("tlab");
+  scrub.oninput = () => { time = scrub.value / 1000 * DUR; };
+  document.getElementById("fs").onclick = () => { const el = document.documentElement;
+    try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); } catch (e) {} };
+  // 전시 모드: 20초마다 장면·시점 순환
+  const TOUR = [["mixed", "merge"], ["weave", "merge"], ["weave", "follow"], ["cmp", "merge"], ["lane", "all"], ["weave", "side"]];
+  let tourOn = false, tourT = 0, tourI = 0;
+  const tourBtn = document.getElementById("tour");
+  function stopTour() { tourOn = false; tourBtn.setAttribute("aria-pressed", "false"); }
+  tourBtn.onclick = () => { tourOn = !tourOn; tourBtn.setAttribute("aria-pressed", tourOn); tourT = 999; tourI = 0; };
+  // 3D 이름표
+  const mk = (t, cls) => { const e = document.createElement("div"); e.className = "tag3d " + (cls || ""); e.textContent = t; document.body.appendChild(e); return e; };
+  const TAGS = [[mk("진입램프"), 900, 32], [mk("엇갈림 구간 600 m", "zone"), 1290, 70], [mk("진출램프"), 1700, 25]];
+  const lblTop = document.createElement("div"); lblTop.className = "vlabel"; lblTop.innerHTML = "<span style='color:var(--orange)'>기존 혼합형</span>"; document.body.appendChild(lblTop);
+  const lblBot = document.createElement("div"); lblBot.className = "vlabel"; lblBot.innerHTML = "<span style='color:var(--blue)'>WEAVE</span>"; document.body.appendChild(lblBot);
+  setMode("weave");
+
+  // ---------------- 루프
+  const V3 = new THREE.Vector3();
+  let last = performance.now();
+  function resize() { renderer.setSize(window.innerWidth, window.innerHeight, false); }
+  window.addEventListener("resize", resize); resize();
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+    if (playing) { time += dt * speed; if (time > DUR) time = 0; }
+    scrub.value = Math.round(time / DUR * 1000); tlab.textContent = time.toFixed(1) + "초";
+    if (tourOn) { tourT += dt; if (tourT > 20) { tourT = 0; const [m, c] = TOUR[tourI++ % TOUR.length]; setMode(m); goCam(c); } }
+    const main = mode === "cmp" ? "weave" : mode;
+    const st = update(views[main], time);
+    if (mode === "cmp") update(views.mixed, time);
+    // 따라가기: 화면 안의 '곧 나갈 자율주행차' 하나를 골라 추적
+    if (camMode === "follow") {
+      const d = views[main].d;
+      if (followId === null || !st.frame.has(followId)) {
+        followId = null;
+        for (const [id, a] of st.frame) if (d.veh[id][0] === "x" && a[0] < 1000) { followId = id; break; }
+      }
+      if (followId !== null) {
+        const a = st.frame.get(followId), p = P(a[0], a[1]);
+        const tgt = new THREE.Vector3(p[0] + 25, 0, p[1]);
+        controls.target.lerp(tgt, 0.08);
+        camera.position.lerp(new THREE.Vector3(p[0] - 45, 26, p[1] + 38), 0.06);
+      }
+    } else if (camAnim) {
+      camAnim.k = Math.min(1, camAnim.k + dt / 1.4); const e = 1 - Math.pow(1 - camAnim.k, 3);
+      camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+      if (camAnim.k >= 1) camAnim = null;
+    }
+    controls.update();
+    document.getElementById("l-spd").textContent = st.spd ? st.spd.toFixed(0) : "–";
+    document.getElementById("l-n").textContent = st.vis;
+    const W = window.innerWidth, H = window.innerHeight;
+    renderer.setScissorTest(true);
+    if (mode === "cmp") {
+      camera.aspect = W / (H / 2); camera.updateProjectionMatrix();
+      renderer.setViewport(0, H / 2, W, H / 2); renderer.setScissor(0, H / 2, W, H / 2); renderer.render(views.mixed.scene, camera);
+      renderer.setViewport(0, 0, W, H / 2); renderer.setScissor(0, 0, W, H / 2); renderer.render(views.weave.scene, camera);
+      lblTop.style.top = (H * 0.5 - 52) + "px"; lblBot.style.top = (H - 150) + "px";
+    } else {
+      camera.aspect = W / H; camera.updateProjectionMatrix();
+      renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(views[main].scene, camera);
+    }
+    for (const [el, x, y] of TAGS) {
+      const p = P(x, y); V3.set(p[0], 4, p[1]).project(camera);
+      const show = mode !== "cmp" && V3.z < 1 && Math.abs(V3.x) < 1.05 && Math.abs(V3.y) < 1.05;
+      el.style.display = show ? "block" : "none";
+      if (show) { el.style.left = ((V3.x + 1) / 2 * W) + "px"; el.style.top = ((1 - V3.y) / 2 * H) + "px"; }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
